@@ -79,15 +79,18 @@ namespace lynx::http
 		http_1_1,
 	};
 
-	inline constexpr std::array<std::string_view, 3> version_strings{
-		"INVALID",
-		"HTTP/1.0",
-		"HTTP/1.1",
-	};
-
-	[[nodiscard]] constexpr std::string_view version_str(version vers) noexcept
+	[[nodiscard]] constexpr std::string_view version_str(http::version version_) noexcept
 	{
-		return version_strings[static_cast<std::size_t>(vers)];
+		switch (version_)
+		{
+		case version::http_1_0:
+			return "HTTP/1.0";
+		case version::http_1_1:
+			return "HTTP/1.1";
+		case version::invalid:
+		default:
+			return "INVALID";
+		}
 	}
 
 	struct request_line
