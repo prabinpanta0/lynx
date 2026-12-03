@@ -32,9 +32,9 @@ namespace lynx::http
 		OPTIONS,
 	};
 
-	[[nodiscard]] constexpr bool is_valid_method(http::method mthd) noexcept
+	[[nodiscard]] constexpr bool is_valid_method(http::method http_method) noexcept
 	{
-		switch (mthd)
+		switch (http_method)
 		{
 		case method::GET:
 		case method::HEAD:
@@ -49,19 +49,27 @@ namespace lynx::http
 		}
 		return false;
 	}
-	inline constexpr std::array<std::string_view, 7> method_strings{
-		"INVALID",
-		"GET",
-		"HEAD",
-		"POST",
-		"PUT",
-		"DELETE",
-		"OPTIONS",
-	};
 
-	[[nodiscard]] constexpr std::string_view method_str(method method_) noexcept
+	[[nodiscard]] constexpr std::string_view method_str(http::method http_method) noexcept
 	{
-		return method_strings[static_cast<std::size_t>(method_)];
+		switch (http_method)
+		{
+		case method::GET:
+			return "GET";
+		case method::HEAD:
+			return "HEAD";
+		case method::POST:
+			return "POST";
+		case method::PUT:
+			return "PUT";
+		case method::DELETE:
+			return "DELETE";
+		case method::OPTIONS:
+			return "OPTIONS";
+		case method::INVALID:
+		default:
+			return "INVALID";
+		}
 	}
 
 	enum class version : std::uint8_t
