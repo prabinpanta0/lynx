@@ -32,9 +32,7 @@ namespace lynx::http
 		OPTIONS,
 	};
 
-	
-
-	constexpr bool is_valid_method(http::method mthd)
+	[[nodiscard]] constexpr bool is_valid_method(http::method mthd) noexcept
 	{
 		switch (mthd)
 		{
@@ -63,7 +61,6 @@ namespace lynx::http
 
 	[[nodiscard]] constexpr std::string_view method_str(method method_) noexcept
 	{
-
 		return method_strings[static_cast<std::size_t>(method_)];
 	}
 
@@ -87,16 +84,16 @@ namespace lynx::http
 
 	struct request_line
 	{
-		http::method http_method{};
 		std::string_view req_target{};
+		http::method http_method{};
 		http::version http_version{};
 	};
 
 	struct status_line
 	{
-		http::version http_version{};
-		std::uint16_t resp_status_code{};
 		std::string_view resp_reason_phrase{};
+		std::uint16_t resp_status_code{};
+		http::version http_version{};
 	};
 
 	struct header_field
