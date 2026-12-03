@@ -1,44 +1,70 @@
 #pragma once
+
+/************************************************************************
+ *  _   _ _____ _____ ____    ____  _____ ___  _   _ _____ ____ _____   *
+ * | | | |_   _|_   _|  _ \  |  _ \| ____/ _ \| | | | ____/ ___|_   _|  *
+ * | |_| | | |   | | | |_) | | |_) |  _|| | | | | | |  _| \___ \ | |    *
+ * |  _  | | |   | | |  __/  |  _ <| |__| |_| | |_| | |___ ___) || |    *
+ * |_| |_| |_|   |_| |_|     |_| \_\_____\__\_\\___/|_____|____/ |_|    *
+ *                                                                      *
+ *			     Representation of an HTTP request.                     *
+ ************************************************************************/
+
 #include "http/http_types.hpp"
 #include <cstddef>
 #include <optional>
 #include <span>
-#include <string>
 #include <string_view>
-#include <vector>
 
-namespace http
+namespace lynx::http
 {
-	class http_request
+	class parser;
+	class request
 	{
+		friend http::parser;
+
 	private:
-		request_line request_line_;
-		headers headers_;
-		http_body body_;
+		http::request_line request_line_{};
+
+		http::headers_view headers_{};
+
+		http::body_view body_{};
+
+		request() = default;
 
 	public:
-		http_request() = default;
+		[[nodiscard]] http::method get_method() const
+		{
+			return request_line_.http_method;
+		}
 
-		void set_method(std::string method);
-		void set_uri(std::string uri);
-		void set_version(std::string version);
+		[[nodiscard]] const std::string_view get_uri() const
+		{
+			return request_line_.req_target;
+		}
 
-		void add_header(std::string_view name, std::string value);
-		void remove_header(std::string_view name);
-		[[nodiscard]] bool has_header(std::string_view name) const;
+		[[nodiscard]] http::version get_version() const
+		{
+			return request_line_.http_version;
+		}
 
-		void set_body(std::string_view body);
-		void set_body(std::span<const std::byte> body);
-		void set_body(std::vector<std::byte> body);
+		[[nodiscard]] bool has_header(std::string_view target) const;
 
-		[[nodiscard]] const std::string& method() const;
-		[[nodiscard]] const std::string& uri() const;
-		[[nodiscard]] const std::string& version() const;
 		[[nodiscard]] std::optional<std::string_view> get_header(std::string_view name) const;
-		[[nodiscard]] const std::vector<std::byte>& body() const;
 
-		[[nodiscard]] bool has_body() const;
-		[[nodiscard]] bool has_valid_method() const;
-		[[nodiscard]] size_t content_length() const;
+		[[nodiscard]] bool has_body() const
+		{
+			return !body_.empty();
+		}
+
+		[[nodiscard]] const std::span<const std::byte> get_body() const
+		{
+			return body_;
+		}
+
+		[[nodiscard]] size_t content_length() const
+		{
+			return body_.size();
+		}
 	};
-} // namespace http
+} // namespace lynx::http
