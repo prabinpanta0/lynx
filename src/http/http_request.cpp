@@ -1,27 +1,34 @@
 #include "http/http_request.hpp"
 #include "http/http_types.hpp"
-#include <algorithm>
-#include <cctype>
+#include "utils/string_utils.hpp"
 #include <cstddef>
 #include <optional>
 #include <string_view>
 
 namespace lynx::http
 {
-	bool http::request::has_header(std::string_view target) const
+	bool http::request::has_header(std::string_view name) const noexcept
 	{
-		const auto it{std::ranges::find(headers_, target, &header_field::name)};
-		return (it == headers_.end()) ? false : true;
+		for (const auto& header : headers_)
+		{
+			if (utils::equals_insensitive(name, header.name))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
-	std::optional<std::string_view> http::request::get_header(std::string_view target) const
+	std::optional<std::string_view> http::request::get_header(std::string_view name) const noexcept
 	{
-		auto idx{std::ranges::find(headers_, target, &header_field::name)};
-		if (idx == headers_.end())
+		for (const auto& header : headers_)
 		{
-			return std::nullopt;
+			if (utils::equals_insensitive(name, header.name))
+			{
+				return header.value;
+			}
 		}
-		return idx->value;
+		return std::nullopt;
 	}
 
 } // namespace lynx::http
