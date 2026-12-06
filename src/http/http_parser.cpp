@@ -11,64 +11,55 @@
 #include <string_view>
 #include <utility>
 
-namespace http
+namespace lynx::http
 {
-	std::string_view http_parser::unparsed_view() const
-	{
-		if (parsed_offset_ >= buffer_.size())
-		{
-			return {};
-		}
-		return std::string_view(reinterpret_cast<const char*>(buffer_.data() + parsed_offset_),
-								buffer_.size() - parsed_offset_);
-	}
 
-	std::optional<size_t> http_parser::find_crlf() const
+	bool parser::parse_request_line(std::span<const std::byte> buffer) noexcept
 	{
-		auto view = unparsed_view();
-		auto pos = view.find(CRLF);
+		const std::string_view str_view{reinterpret_cast<const char*>(buffer.data()), buffer.size()};
+		const auto req_line_end{utils::find_crlf(str_view)};
 
-		if (pos == std::string_view::npos)
-		{
-			return std::nullopt;
-		}
-		return pos;
-	}
-
-	bool http_parser::parse_request_line()
-	{
-		auto pos = find_crlf();
-		if (!pos)
+		if (!req_line_end)
 		{
 			return false;
 		}
 
-		size_t end = pos.value();
-		std::string_view line = unparsed_view().substr(0, end);
-		parsed_offset_ += (end + CRLF.size());
+		const std::string_view req_line_str{str_view.substr(0uz, *req_line_end)};
 
-		auto s1 = line.find(' ');
-		auto s2 = line.find(' ', (s1 + 1));
-
-		if (s1 == std::string_view::npos || s2 == std::string_view::npos)
+		const auto method_end{req_line_str.find(' ')};
+		if (method_end == std::string_view::npos)
 		{
-			state_ = state::Error;
+			state_ = state::error;
 			return false;
 		}
 
-		std::string_view method = line.substr(0, s1);
-		if (!is_valid_method(method))
+		const auto target_start{method_end + 1uz};
+		const auto target_end{req_line_str.find(' ', target_start)};
+		if (target_end == std::string_view::npos)
 		{
-			state_ = state::Error;
+			state_ = state::error;
 			return false;
 		}
 
-		current_request_.set_method(std::string(method));
-		current_request_.set_uri(std::string(line.substr(s1 + 1, s2 - s1 - 1)));
-		current_request_.set_version(std::string(line.substr(s2 + 1)));
+		const auto version_start{target_end + 1};
 
-		state_ = state::Headers;
+		const auto method_value{http::method_enum(req_line_str.substr(0, method_end))};
+		if (!is_valid_method(method_value))
+		{
+			state_ = state::error;
+			return false;
+		}
 
+		const auto version_value{http::version_enum(req_line_str.substr(version_start, *req_line_end - version_start))};
+		if (!is_valid_version(version_value))
+		{
+			state_ = state::error;
+			return false;
+		}
+
+		const auto target_str{req_line_str.substr(target_start, target_end - target_start)};
+
+		request_line_ = request_line{target_str, method_value, version_value};
 		return true;
 	}
 
@@ -238,4 +229,4 @@ namespace http
 		}
 		parsed_offset_ = 0;
 	}
-} // namespace http
+} // namespace lynx::http
