@@ -1,9 +1,9 @@
 #include "utils/string_utils.hpp"
+#include "http/http_types.hpp"
 #include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <cstddef>
-#include <functional>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace utils
+namespace lynx::utils
 {
 	std::string_view trim(std::string_view str)
 	{
@@ -35,6 +35,17 @@ namespace utils
 								   return static_cast<char>(std::tolower(c));
 							   });
 		return result;
+	}
+
+	std::optional<std::size_t> find_crlf(std::string_view str)
+	{
+		auto crlf_pos{str.find(http::crlf)};
+
+		if (crlf_pos == std::string::npos)
+		{
+			return std::nullopt;
+		}
+		return crlf_pos;
 	}
 
 	[[nodiscard]] std::vector<std::string> split(std::string_view str, std::string_view delimeter)
@@ -71,16 +82,6 @@ namespace utils
 			result.emplace_back(str.substr(start, end));
 		}
 		return result;
-	}
-
-	bool equals_insensitive(std::string_view a, std::string_view b)
-	{
-		return std::ranges::equal(a,
-								  b,
-								  [](unsigned char ac, unsigned char bc)
-								  {
-									  return std::tolower(ac) == std::tolower(bc);
-								  });
 	}
 
 	std::optional<int> to_int(std::string_view str)
@@ -169,4 +170,5 @@ namespace utils
 		}
 		return std::nullopt;
 	}
-} // namespace utils
+
+} // namespace lynx::utils
