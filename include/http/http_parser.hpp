@@ -1,55 +1,57 @@
 #pragma once
-#include "http/http_request.hpp"
+
+#include "http/http_types.hpp"
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
-#include <string_view>
-#include <vector>
-namespace http
+
+namespace lynx::http
 {
-	class http_parser
+	class request;
+	class parser
 	{
 	public:
-		enum class parse_result
+		enum class status : std::uint8_t
 		{
 			incomplete_data,
 			complete,
 			error
 		};
-		enum class state
+
+		enum class state : std::uint8_t
 		{
-			Request_line,
-			Headers,
-			Body,
-			Done,
-			Error
+			request_line,
+			headers,
+			body,
+			done,
+			error
 		};
 
 	private:
-		static constexpr size_t MAX_HEADER_SIZE = 8192;
+		http::request_line request_line_{};
+		http::headers_view headers_{};
+		http::body_view body_{};
 
-		std::vector<std::byte> buffer_;
-		size_t parsed_offset_ = 0;
-		http_request current_request_;
+		state state_{state::request_line};
 
-		state state_ = state::Request_line;
+		std::size_t parsed_offset_{0};
 
-		size_t content_length_ = 0;
+		std::size_t content_length_{0};
 
-		void compact_buffer();
-		std::string_view unparsed_view() const;
+		[[nodiscard]] bool parse_request_line(std::span<const std::byte> buffer) noexcept;
 
-		std::optional<size_t> find_crlf() const;
+		[[nodiscard]] std::optional<http::headers_view> parse_header(std::span<const std::byte> data);
 
-		bool parse_request_line();
-		bool parse_header();
-		bool parse_body();
+		[[nodiscard]] std::optional<http::body_view> parse_body(std::span<const std::byte> data);
 
 	public:
-		parse_result feed(std::span<const std::byte> data);
+		parser::status parse(std::span<const std::byte> data);
+
 		bool is_complete() const;
-		std::optional<http_request> extract();
+
+		[[nodiscard]] std::optional<http::request> get_request() const;
 
 		void reset();
 	};
-} // namespace http
+} // namespace lynx::http
