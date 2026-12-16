@@ -11,6 +11,11 @@ CMakeScripts/
 cmake_install.cmake 
 Makefile
 
+# Nix build results / direnv
+result
+result-*
+.direnv/
+
 # Ignore IDE files
 .vscode/
 .idea/
